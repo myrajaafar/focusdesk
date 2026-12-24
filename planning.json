@@ -1,0 +1,7 @@
+[
+  {"days": [0, 1, 2, 3, 4], "start": "09:00", "end": "11:00", "type": "Focus", "label": "Deep work block"},
+  {"days": [0, 1, 2, 3, 4], "start": "11:00", "end": "11:30", "type": "Break", "label": "Coffee break"},
+  {"days": [0, 1, 2, 3, 4], "start": "11:30", "end": "13:00", "type": "Meeting", "label": "Team meeting"},
+  {"days": [0, 1, 2, 3, 4], "start": "14:00", "end": "16:30", "type": "Focus", "label": "Afternoon focus"},
+  {"days": [0, 1, 2, 3, 4], "start": "16:30", "end": "17:00", "type": "Free", "label": "Free slot"}
+]

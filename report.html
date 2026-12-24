@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>FocusDesk - Report</title>
+<style>
+  @page { size: A4; margin: 22mm 20mm; }
+  * { box-sizing: border-box; }
+  body {
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 11.5pt; line-height: 1.55; color: #1a1a1a;
+    margin: 0;
+  }
+  h1, h2, h3, h4 { font-family: "Segoe UI", Arial, sans-serif; color: #143d2b; }
+  h1 { font-size: 22pt; margin: 0 0 6px; }
+  h2 { font-size: 15pt; margin: 28px 0 10px; border-bottom: 2px solid #143d2b; padding-bottom: 4px; }
+  h3 { font-size: 12.5pt; margin: 18px 0 6px; }
+  p { margin: 8px 0; text-align: justify; }
+  ul, ol { margin: 8px 0; padding-left: 22px; }
+  li { margin: 3px 0; }
+  table { border-collapse: collapse; width: 100%; margin: 12px 0; font-size: 10pt; font-family: "Segoe UI", Arial, sans-serif; }
+  th { background: #143d2b; color: #fff; text-align: left; padding: 6px 8px; }
+  td { border: 1px solid #ccc; padding: 5px 8px; vertical-align: top; }
+  tr:nth-child(even) td { background: #f4f7f5; }
+  figure { margin: 16px 0; text-align: center; page-break-inside: avoid; }
+  figure img { max-width: 100%; border: 1px solid #bbb; border-radius: 4px; }
+  figcaption { font-size: 9.5pt; color: #444; margin-top: 5px; font-family: "Segoe UI", Arial, sans-serif; }
+  .title-page {
+    text-align: center; padding-top: 90px; page-break-after: always;
+  }
+  .title-page .rule { width: 70%; border: none; border-top: 3px solid #143d2b; margin: 26px auto; }
+  .title-page h1 { font-size: 40pt; color: #143d2b; letter-spacing: 1px; }
+  .title-page .subtitle { font-size: 15pt; color: #333; margin-top: 10px; font-style: italic; }
+  .title-page .author { font-size: 16pt; margin-top: 60px; font-family: "Segoe UI", Arial, sans-serif; }
+  .title-page .year { font-size: 13pt; margin-top: 14px; color: #444; }
+  .note { background: #f2f6f3; border-left: 4px solid #143d2b; padding: 8px 12px; font-size: 10.5pt; margin: 12px 0; }
+  .caption-num { font-weight: bold; }
+  code, .mono { font-family: Consolas, monospace; font-size: 10pt; background: #f0f0f0; padding: 1px 4px; border-radius: 3px; }
+  .refs li { font-size: 10.5pt; margin-bottom: 7px; text-align: left; }
+  .center { text-align: center; }
+  .avoid-break { page-break-inside: avoid; }
+</style>
+</head>
+<body>
+
+<!-- ============================ TITLE PAGE ============================ -->
+<div class="title-page">
+  <h1>FocusDesk</h1>
+  <div class="subtitle">A context-aware study and work desk environment</div>
+  <hr class="rule">
+  <div class="author">Mira Jaafar</div>
+  <div class="year">2026 &ndash; 2027</div>
+</div>
+
+<!-- ============================ INTRODUCTION ============================ -->
+<h2>1. Introduction</h2>
+<p>
+A desk can be noisy, too dark, or empty while a session is still planned. A normal
+reminder does not understand this situation. It rings during a meeting, or it suggests
+a long task when only a few minutes are free. The user must then ignore the tool and
+manage everything by hand. This is the problem FocusDesk addresses.
+</p>
+<p>
+FocusDesk is a context-aware application for a study and work desk. It collects
+information about the situation &mdash; noise, luminosity, presence, the current focus
+session, and the planned schedule &mdash; and it reasons about this information. From
+the reasoning it adapts automatically: it chooses the desk mode (deep work, meeting,
+break, idle, off), controls the do-not-disturb state, switches the lamp, and shows
+short alerts only when something is wrong. The user does not have to configure
+anything. This follows the idea of context-aware computing: a system that adapts its
+behaviour to the situation of its user [2][4], in the spirit of the ubiquitous
+computing vision where computers recede into the background [1].
+</p>
+<p>
+Three design principles guide the whole project:
+</p>
+<ul>
+  <li><b>Non-intrusive.</b> No mandatory input, few and short alerts, and the user
+  always has the last word through manual overrides.</li>
+  <li><b>Explainable.</b> Every decision comes from a named rule with a visible
+  threshold. The dashboard always shows <i>why</i> the system decided as it did.</li>
+  <li><b>Honest evaluation.</b> Tests, measurements, and limits are reported as they
+  are, including what the results do <i>not</i> prove.</li>
+</ul>
+<p>
+The application runs fully locally on Windows with Python, Streamlit, SQLite and
+scikit-learn. Sensor data can come from a built-in simulator or from a real MQTT
+broker through a separate publisher script.
+</p>
+
+<!-- ============================ RELATED WORK ============================ -->
+<h2>2. Related work</h2>
+<p>
+Context-aware computing has been studied for more than two decades. Dey defines
+context as <i>any information that can be used to characterise the situation of an
+entity</i>, and a system as context-aware when it uses context to offer relevant
+services and adapt its behaviour [2]. Dey, Abowd and Salber later provided a
+conceptual framework and a toolkit that separates context acquisition, interpretation
+and service delivery [3] &mdash; the same separation FocusDesk uses between its
+context manager, its rule engine and its decision output. Surveys of context-aware
+systems confirm that this acquisition &rarr; interpretation &rarr; adaptation pipeline
+is the standard architecture in the field [4].
+</p>
+<p>
+The run-time loop used in FocusDesk comes from autonomic computing. The MAPE-K model
+(monitor, analyse, plan, execute, on top of a knowledge base) was introduced by IBM as
+the reference architecture for systems that manage themselves [5]. FocusDesk maps its
+one-second cycle directly onto these five steps (section 6.1).
+</p>
+<p>
+For the temporal part &mdash; knowing what is planned and what is free &mdash; the
+application works with a simple schedule of time intervals. The reasoning about
+overlapping and adjacent intervals follows the classic treatment of temporal knowledge
+[6]. Machine learning is used only as a complement: scikit-learn [7] provides the
+Random Forest, and MQTT [8] is the standard messaging protocol used for the optional
+sensor transport.
+</p>
+<p>
+Compared with large smart-building or smart-home platforms, FocusDesk is deliberately
+small and desk-level: one user, one desk, a handful of sensors, and a rule base short
+enough to read in one screen. This makes the reasoning fully inspectable, which is the
+main quality the project optimises for.
+</p>
+
+<!-- ============================ FUNCTIONAL OVERVIEW ============================ -->
+<h2>3. Functional overview</h2>
+<p>FocusDesk offers seven services:</p>
+<table class="avoid-break">
+  <tr><th style="width:20%">Service</th><th style="width:47%">Description</th><th>Context used</th></tr>
+  <tr><td><b>S1. Focus mode adaptation</b></td>
+      <td>The desk mode switches between Deep work, Meeting, Break, Idle and Off.
+      During focus and meetings, do-not-disturb is activated automatically.</td>
+      <td>Schedule, presence, session</td></tr>
+  <tr><td><b>S2. Lighting cue</b></td>
+      <td>The lamp turns on when the desk is occupied and too dark; otherwise it
+      stays off or follows the user's choice.</td>
+      <td>Luminosity, presence</td></tr>
+  <tr><td><b>S3. Break suggestions</b></td>
+      <td>A break is suggested only when the focus session has passed its limit
+      (45 min by default). The prompt is a critical alert, so it is never hidden.</td>
+      <td>Session duration, schedule</td></tr>
+  <tr><td><b>S4. Noise reaction</b></td>
+      <td>Sustained noise above the threshold produces a short suggestion
+      (earbuds, relocation). During a meeting the alert becomes critical:
+      &ldquo;please keep it quiet&rdquo;.</td>
+      <td>Noise, activity</td></tr>
+  <tr><td><b>S5. Energy saving</b></td>
+      <td>When the desk is empty, the mode goes to Off, the lamp switches off and
+      non-critical notifications stop. If a session was planned, a critical alert
+      asks whether it was cancelled.</td>
+      <td>Presence, schedule</td></tr>
+  <tr><td><b>S6. Parcimonious alerts</b></td>
+      <td>Alerts appear only on anomalies. Non-critical alerts are deferred while
+      do-not-disturb is on and released when it lifts; duplicates are never shown.</td>
+      <td>Detected situations</td></tr>
+  <tr><td><b>S7. Preference learning</b></td>
+      <td>Two thresholds learn from user corrections (section 6.4): the noise
+      alert threshold and the focus time limit.</td>
+      <td>Manual interventions</td></tr>
+</table>
+<p>
+Manual overrides sit on top of every automatic decision. The user can force do-not-disturb,
+the lamp, or the mode from the dashboard. A forced value always wins over the rules, and
+each intervention is logged &mdash; this is also what feeds the learning in S7.
+</p>
+
+<!-- ============================ CONTEXT MODEL ============================ -->
+<h2>4. Context model</h2>
+<p>The context is split into three categories: measured (primary), planned, and derived.</p>
+<table class="avoid-break">
+  <tr><th style="width:16%">Category</th><th style="width:36%">Information</th><th style="width:26%">Source</th><th>Use</th></tr>
+  <tr><td rowspan="4"><b>Measured</b> (primary)</td>
+      <td>Noise (dB), luminosity (lux)</td>
+      <td>Simulator or MQTT topics</td>
+      <td>Situations Noisy, Dark</td></tr>
+  <tr><td>Presence (number of people)</td><td>Simulator or MQTT</td><td>All occupancy rules</td></tr>
+  <tr><td>Focus session (minutes)</td><td>Internal timer</td><td>Situation FocusOverrun</td></tr>
+  <tr><td>Noise trend (dB over 10 s)</td><td>Calculated from measurements</td><td>Situation RisingNoise</td></tr>
+  <tr><td><b>Planned</b></td>
+      <td>Schedule: blocks with type (Focus, Meeting, Break, Free), start and end</td>
+      <td><code>planning.json</code></td>
+      <td>Layer-1 activities</td></tr>
+  <tr><td rowspan="3"><b>Derived</b></td>
+      <td>Activities: FocusActive, MeetingActive, SlotFree, DeskEmpty</td>
+      <td>Rule layer 1</td>
+      <td>Input for layer 2</td></tr>
+  <tr><td>Situations: Noisy, NoisyDuringFocus, NoisyDuringMeeting, Dark, FocusOverrun,
+      RisingNoise, PlannedButEmpty</td><td>Rule layer 2</td><td>Input for <code>decide()</code></td></tr>
+  <tr><td>Decision: mode, do-not-disturb, lamp, alerts</td><td><code>decide()</code> + overrides</td>
+      <td>Applied to the desk</td></tr>
+</table>
+<p>
+<b>Context quality.</b> A sensor can be missing for two reasons: a simulated fault
+(switchable in Settings) or MQTT silence &mdash; no reading for 15 seconds. In both
+cases the value is removed from the context and shows as &ldquo;silent&rdquo; on the
+dashboard. The rules that depend on it simply stop firing. The system never reasons
+with stale data.
+</p>
+<p>
+<b>Privacy.</b> Only a count of people is used, never an identity. No camera, no
+microphone recording, no screen content. All data stays in a local SQLite file.
+</p>
+
+<!-- ============================ ARCHITECTURE ============================ -->
+<h2>5. Architecture</h2>
+<h3>5.1 Technology</h3>
+<table class="avoid-break">
+  <tr><th style="width:28%">Layer</th><th style="width:34%">Technology</th><th>Role</th></tr>
+  <tr><td>Interface</td><td>Streamlit (Python)</td><td>Five-page dashboard, live refresh every second</td></tr>
+  <tr><td>Reasoning</td><td>Plain Python modules</td><td>Two-layer rules, <code>decide()</code>, alert deferral, learning</td></tr>
+  <tr><td>Machine learning</td><td>scikit-learn, joblib</td><td>Random Forest training, saving, prediction</td></tr>
+  <tr><td>Transport (optional)</td><td>MQTT: Mosquitto + paho-mqtt</td><td>Sensor readings in, state out</td></tr>
+  <tr><td>Storage</td><td>SQLite (standard library)</td><td>History (1 s ticks), alerts, overrides, thresholds</td></tr>
+  <tr><td>Simulation</td><td>Internal simulator + scenario scripts</td><td>Repeatable demonstrations without hardware</td></tr>
+</table>
+<h3>5.2 Organisation of the files</h3>
+<table class="avoid-break">
+  <tr><th style="width:38%">File</th><th>Content</th></tr>
+  <tr><td><code>app.py</code></td><td>Entry point and page navigation</td></tr>
+  <tr><td><code>ui/</code> (5 files)</td><td>Dashboard, Context &amp; Rules, Evaluation, History, Settings</td></tr>
+  <tr><td><code>core/rules.py</code></td><td>Rule layers, <code>decide()</code>, alert manager (pure logic)</td></tr>
+  <tr><td><code>core/context_manager.py</code></td><td>Simulator, clock, scenarios, schedule, MQTT merge</td></tr>
+  <tr><td><code>core/mqtt_bridge.py</code></td><td>MQTT client, silence detection, state publication</td></tr>
+  <tr><td><code>core/learning.py</code></td><td>Exponential moving average for the two learnable thresholds</td></tr>
+  <tr><td><code>core/ml_engine.py</code></td><td>Dataset generator, Random Forest training and loading</td></tr>
+  <tr><td><code>core/evaluation.py</code></td><td>Rules-vs-model comparison protocol</td></tr>
+  <tr><td><code>core/state.py</code></td><td>The running application (one shared instance)</td></tr>
+  <tr><td><code>data/database.py</code></td><td>All SQLite operations</td></tr>
+  <tr><td><code>sensor_publisher.py</code></td><td>Separate script publishing sensor values to MQTT</td></tr>
+  <tr><td><code>planning.json</code></td><td>The schedule of the week</td></tr>
+  <tr><td><code>train_model.py</code>, <code>models/</code></td><td>Training script and the saved Random Forest</td></tr>
+  <tr><td><code>tests/</code></td><td>45 automated tests</td></tr>
+</table>
+<p>
+The core logic (<code>rules.py</code>, <code>learning.py</code>, <code>ml_engine.py</code>,
+<code>context_manager.py</code>) is written as pure functions and classes without any
+Streamlit dependency, which is what makes it directly testable.
+</p>
+
+<!-- ============================ REASONING ============================ -->
+<h2>6. Reasoning and decision</h2>
+<h3>6.1 The MAPE-K loop</h3>
+<p>The application runs in a continuous loop, once per second, without restarting:</p>
+<table class="avoid-break">
+  <tr><th style="width:26%">MAPE-K step</th><th>Realisation in FocusDesk</th></tr>
+  <tr><td><b>Monitor</b></td><td>Acquire readings (simulator or MQTT), validate and bound them,
+      check sensor liveness (15 s silence)</td></tr>
+  <tr><td><b>Analyse</b></td><td>Rule layer 1 (activities) then rule layer 2 (situations), noise trend</td></tr>
+  <tr><td><b>Plan</b></td><td><code>decide()</code> maps activities and situations to a decision,
+      then the override layer is applied</td></tr>
+  <tr><td><b>Execute</b></td><td>Display mode/lamp/alerts, defer or release alerts, write history
+      to SQLite, publish state on MQTT</td></tr>
+  <tr><td><b>Knowledge</b></td><td>Schedule, thresholds (including learned ones), SQLite history,
+      pending alerts</td></tr>
+</table>
+
+<h3>6.2 The two rule layers</h3>
+<p>
+Layer 1 derives <i>activities</i> from the schedule and presence. Layer 2 derives
+<i>situations</i> from the measurements and, when needed, from the activities already
+found &mdash; noise is not judged the same way during a meeting as during a free slot.
+All eleven rules are listed below. The thresholds live in the knowledge base, can be
+changed at runtime from the Context &amp; Rules page, and take effect on the next tick.
+</p>
+<table class="avoid-break">
+  <tr><th style="width:8%">Layer</th><th style="width:24%">Rule</th><th>Condition</th><th style="width:14%">Default</th></tr>
+  <tr><td>1</td><td>FocusActive</td><td>planned block = Focus AND presence &ge; 1</td><td>1 person</td></tr>
+  <tr><td>1</td><td>MeetingActive</td><td>planned block = Meeting AND presence &ge; 1</td><td>1 person</td></tr>
+  <tr><td>1</td><td>SlotFree</td><td>planned block = Break / Free / none AND presence &ge; 1</td><td>1 person</td></tr>
+  <tr><td>1</td><td>DeskEmpty</td><td>presence &lt; 1</td><td>1 person</td></tr>
+  <tr><td>2</td><td>Noisy</td><td>noise &gt; threshold</td><td>65 dB</td></tr>
+  <tr><td>2</td><td>NoisyDuringFocus</td><td>Noisy AND FocusActive</td><td>&ndash;</td></tr>
+  <tr><td>2</td><td>NoisyDuringMeeting</td><td>Noisy AND MeetingActive</td><td>&ndash;</td></tr>
+  <tr><td>2</td><td>Dark</td><td>luminosity &lt; threshold AND desk occupied</td><td>200 lux</td></tr>
+  <tr><td>2</td><td>FocusOverrun</td><td>FocusActive AND session &gt; threshold</td><td>45 min</td></tr>
+  <tr><td>2</td><td>RisingNoise</td><td>noise trend over 10 s &gt; threshold</td><td>5 dB</td></tr>
+  <tr><td>2</td><td>PlannedButEmpty</td><td>DeskEmpty AND planned block = Focus / Meeting</td><td>&ndash;</td></tr>
+</table>
+
+<h3>6.3 The decision function</h3>
+<p>
+<code>decide()</code> is a pure function: same inputs, same output, no side effects. It
+builds a decision object with four fields:
+</p>
+<ul>
+  <li><b>mode</b> &mdash; DeepWork, Meeting, Break, Idle or Off;</li>
+  <li><b>dnd</b> (do-not-disturb) &mdash; true during focus and meetings;</li>
+  <li><b>lamp</b> &mdash; On when the Dark situation fires, Off when the desk is
+  empty, otherwise Auto;</li>
+  <li><b>alerts</b> &mdash; a list of messages, each marked critical or not.</li>
+</ul>
+<p>
+Alerts are handled by a small manager with three rules: critical alerts are always
+shown; non-critical alerts are <i>deferred</i> while do-not-disturb is on and released
+when it lifts; and an alert that is already displayed is never duplicated. The override
+layer is applied last, so a forced do-not-disturb, lamp or mode always wins &mdash; but
+critical alerts still pass, because a break suggestion must not be lost.
+</p>
+<p>
+Every tick the dashboard prints the reason for the current decision, for example:
+<i>&ldquo;activities = MeetingActive; situations = Noisy, NoisyDuringMeeting&rdquo;</i>.
+This makes each adaptation traceable to the rule that produced it.
+</p>
+
+<h3>6.4 Preference learning</h3>
+<p>
+Exactly two thresholds learn from user behaviour, using an exponential moving average
+with &alpha; = 0.3 (adjustable in Settings), bounded to a safe range and persisted in
+SQLite:
+</p>
+<table class="avoid-break">
+  <tr><th style="width:26%">User action</th><th style="width:34%">Effect</th><th>Bounds</th></tr>
+  <tr><td>Dismiss a noise alert</td><td>noise threshold moves up (tolerate more noise)</td>
+      <td rowspan="2">40 &ndash; 90 dB</td></tr>
+  <tr><td>Ask for more noise sensitivity</td><td>noise threshold moves down</td></tr>
+  <tr><td>Dismiss a break prompt</td><td>focus limit moves up (longer sessions)</td>
+      <td rowspan="2">20 &ndash; 120 min</td></tr>
+  <tr><td>Start a break early</td><td>focus limit moves down (earlier suggestions)</td></tr>
+</table>
+<div class="note">
+<b>Worked example (measured).</b> Three dismissals of a noise alert at 70&nbsp;dB move
+the threshold 65.0 &rarr; 67.1 &rarr; 68.6 &rarr; 69.6&nbsp;dB. Three early breaks at
+minute 32 move the focus limit 45.0 &rarr; 41.1 &rarr; 38.4 &rarr; 36.5&nbsp;min. The
+threshold never leaves its bounds, and the History page draws the whole curve.
+</div>
+
+<!-- ============================ ML COMPONENT ============================ -->
+<h2>7. Machine learning component</h2>
+<p>
+A Random Forest complements the rules. It predicts one of three states &mdash;
+<i>Focus</i>, <i>Break</i> or <i>Idle</i> &mdash; from four context features: session
+duration, noise, presence and minutes until the next scheduled block.
+</p>
+<h3>7.1 Dataset</h3>
+<ul>
+  <li><b>1,000 synthetic samples</b>, generated with a fixed seed (42) so every run
+  reproduces the same data.</li>
+  <li>Realistic ranges: session 0&ndash;180 min, noise 30&ndash;100 dB, presence 0
+  (20&nbsp;% of rows) or 1&ndash;8 people, next block 0&ndash;240 min.</li>
+  <li><b>Labels come from rule logic</b> (a labeling function derived from the same
+  conditions as the rule engine): presence = 0 &rarr; Idle; session &gt; 45 or noise
+  &gt; 70 or next block &lt; 10 &rarr; Break; otherwise &rarr; Focus.</li>
+  <li>Stratified 70/30 split: 700 training rows, 300 test rows.</li>
+</ul>
+<h3>7.2 Model</h3>
+<p>
+100 decision trees, scikit-learn defaults otherwise, trained in 0.17&nbsp;s and saved
+with joblib to <code>models/focusdesk_rf.joblib</code>, which is committed to the
+repository so the results can be checked without retraining. The Settings page has a
+retrain button; <code>python train_model.py</code> does the same from the command line.
+</p>
+<div class="note">
+<b>Honest statement.</b> Because the labels are produced by rules, the model is
+learning to reproduce rule logic. Its scores measure <i>concordance with the rules</i>,
+not accuracy on real user data. This is repeated wherever the numbers appear.
+</div>
+
+<!-- ============================ DEMONSTRATION ============================ -->
+<h2>8. Demonstration</h2>
+<p>
+The dashboard offers named scenarios that make every behaviour repeatable in seconds.
+The table below is the demonstration script; the results marked &ldquo;observed&rdquo;
+were checked in the running application, and the others are covered by the automated
+tests named in the last column.
+</p>
+<table>
+  <tr><th style="width:5%">#</th><th style="width:38%">Action</th><th style="width:41%">Result</th><th>Status</th></tr>
+  <tr><td>1</td><td>Open the app on Monday 09:00 (scenario <i>normal</i>)</td>
+      <td>Mode Deep work, DND on, lamp Auto, no alerts, reason line shows FocusActive</td>
+      <td>observed</td></tr>
+  <tr><td>2</td><td>Choose scenario <i>empty</i></td>
+      <td>Presence 0: mode Off, lamp Off, critical alert &ldquo;Desk empty during a
+      planned session &ndash; session cancelled?&rdquo;</td>
+      <td>observed + test</td></tr>
+  <tr><td>3</td><td>Choose scenario <i>meeting</i> (clock jumps to Wednesday 11:45)</td>
+      <td>Mode Meeting, DND on, noise ~75&nbsp;dB triggers the critical alert
+      &ldquo;Noise during meeting &ndash; please keep it quiet&rdquo;</td>
+      <td>observed</td></tr>
+  <tr><td>4</td><td>Choose scenario <i>focus_overrun</i> (session starts at 52 min)</td>
+      <td>Critical break prompt appears; ordinary alerts stay deferred while DND is on</td>
+      <td>tests</td></tr>
+  <tr><td>5</td><td>Choose scenario <i>dark</i></td>
+      <td>Luminosity drops below 200&nbsp;lux with the desk occupied &rarr; lamp On</td>
+      <td>tests</td></tr>
+  <tr><td>6</td><td>Settings &rarr; simulate a noise fault</td>
+      <td>Noise shows &ldquo;silent&rdquo;, all noise rules stop firing, no stale values</td>
+      <td>tests</td></tr>
+  <tr><td>7</td><td>Dismiss the noise alert three times at 70&nbsp;dB</td>
+      <td>Threshold climbs 65.0 &rarr; 67.1 &rarr; 68.6 &rarr; 69.6&nbsp;dB, curve in History</td>
+      <td>measured</td></tr>
+  <tr><td>8</td><td>Set source to <i>mqtt</i> and run
+      <code>python sensor_publisher.py empty</code></td>
+      <td>Readings arrive from the broker (presence 0, noise ~36&nbsp;dB), mode goes Off;
+      if the publisher stops, values are dropped after 15&nbsp;s</td>
+      <td>observed + test</td></tr>
+  <tr><td>9</td><td>Edit a threshold on the Context &amp; Rules page</td>
+      <td>The situation appears or disappears on the next tick, no restart</td>
+      <td>observed</td></tr>
+</table>
+
+<figure>
+  <img src="docs/screenshots/dashboard.jpg" alt="FocusDesk dashboard">
+  <figcaption><span class="caption-num">Figure 1.</span> Dashboard during the meeting
+  scenario: noise 73.7&nbsp;dB and rising, activity MeetingActive, situations Noisy and
+  NoisyDuringMeeting, decision &ldquo;Meeting, DND on&rdquo; with the critical alert.</figcaption>
+</figure>
+
+<figure>
+  <img src="docs/screenshots/context_rules.jpg" alt="Context and Rules page">
+  <figcaption><span class="caption-num">Figure 2.</span> Context &amp; Rules: the two
+  layers in real time, the current context, and the full rule table with live thresholds
+  and firing state.</figcaption>
+</figure>
+
+<figure>
+  <img src="docs/screenshots/evaluation.jpg" alt="Evaluation page">
+  <figcaption><span class="caption-num">Figure 3.</span> Evaluation: Random Forest
+  metrics, confusion matrix, feature importances and the rules-vs-model comparison.</figcaption>
+</figure>
+
+<figure>
+  <img src="docs/screenshots/history.jpg" alt="History page">
+  <figcaption><span class="caption-num">Figure 4.</span> History: context over the last
+  30 minutes (the noise jump is the meeting scenario, the luminosity drop the dark
+  scenario), plus alert, override and learning logs.</figcaption>
+</figure>
+
+<figure>
+  <img src="docs/screenshots/settings.jpg" alt="Settings page">
+  <figcaption><span class="caption-num">Figure 5.</span> Settings: sensor faults, MQTT
+  parameters and silence timeout, learning rate, model retraining, maintenance.</figcaption>
+</figure>
+
+<!-- ============================ TESTS AND RESULTS ============================ -->
+<h2>9. Tests and results</h2>
+<h3>9.1 Automated test suite</h3>
+<p>
+The suite runs with <code>python -m pytest</code> and can also be started from the
+Evaluation page. It covers the rule layers, the decision function, alert deferral,
+overrides, learning, the simulator and the machine learning pipeline &mdash; including
+sensor silence, duplicate alerts, and the full pipeline from context to alert.
+</p>
+<p class="center"><b>Result: 45 tests passed, 0 failed (about 2.3 s).</b></p>
+
+<h3>9.2 Random Forest metrics (300 test rows)</h3>
+<table class="avoid-break" style="width:60%">
+  <tr><th>Indicator</th><th>Value</th></tr>
+  <tr><td>Test accuracy</td><td>100.00 %</td></tr>
+  <tr><td>Macro F1</td><td>1.0000</td></tr>
+  <tr><td>Confusion matrix</td><td>Focus 32/32, Break 201/201, Idle 67/67 (no error)</td></tr>
+  <tr><td>Training time</td><td>0.172 s (seed 42)</td></tr>
+</table>
+<table class="avoid-break" style="width:60%">
+  <tr><th>Feature</th><th>Importance</th></tr>
+  <tr><td>Presence</td><td>0.6393</td></tr>
+  <tr><td>Session duration</td><td>0.2280</td></tr>
+  <tr><td>Noise</td><td>0.1041</td></tr>
+  <tr><td>Minutes to next block</td><td>0.0287</td></tr>
+</table>
+<p>
+The importances are coherent with the rules: presence dominates because it separates
+Idle from everything else, then session and noise, which drive the Break decision.
+</p>
+
+<h3>9.3 Rules vs Random Forest</h3>
+<p>
+Both approaches were evaluated on the same 400 fresh scenarios that were never used
+for training:
+</p>
+<table class="avoid-break" style="width:75%">
+  <tr><th>Indicator</th><th>Value</th></tr>
+  <tr><td>Agreement</td><td>400 / 400 = 100 %</td></tr>
+  <tr><td>Divergence</td><td>0 scenarios</td></tr>
+  <tr><td>Average time &mdash; rule labeling</td><td>0.0010 ms per scenario</td></tr>
+  <tr><td>Average time &mdash; Random Forest</td><td>0.0931 ms per scenario</td></tr>
+</table>
+<p>
+<b>Interpretation.</b> The perfect agreement confirms that the Random Forest learned
+the labeling logic completely &mdash; and it also shows the limit of this protocol: with
+rule-derived labels there is nothing left to disagree about, so agreement here is a
+consistency check, not evidence of real-world quality. Real evidence would require
+labels written by humans on real sessions. The timing result is the opposite way
+around: the explicit rules are about 90 times faster than the model, which is a good
+argument for keeping rules as the decision path and the model as an analysis tool.
+</p>
+
+<h3>9.4 What the results do not show</h3>
+<ul>
+  <li>No real user was studied; no real desk was measured. All sensor data is
+  simulated or published by a simulator.</li>
+  <li>The 100 % scores measure concordance with rule logic, not usefulness for a
+  real student or worker.</li>
+  <li>Preference learning was verified with controlled interventions, not with weeks
+  of natural use.</li>
+</ul>
+
+<!-- ============================ LIMITATIONS ============================ -->
+<h2>10. Limitations</h2>
+<ul>
+  <li><b>Simulated sensors and actuators.</b> No physical lamp, sensor or desk was
+  deployed; the MQTT publisher simulates the hardware.</li>
+  <li><b>Synthetic labels.</b> The Random Forest is trained on rule-derived labels
+  (see sections 7.1 and 9.3).</li>
+  <li><b>In-app alerts only.</b> Notifications appear in the dashboard; there is no
+  operating-system push notification.</li>
+  <li><b>Local MQTT without security.</b> The broker runs on localhost with no
+  authentication and no TLS &mdash; acceptable for a demonstration, not for production.</li>
+  <li><b>Single user, two learnable thresholds.</b> Learning covers only the noise
+  threshold and the focus limit; other thresholds are editable but do not learn.</li>
+  <li><b>Session timer is internal.</b> In MQTT mode the focus session still comes
+  from the internal timer, not from an external activity detector.</li>
+</ul>
+
+<!-- ============================ CONCLUSION ============================ -->
+<h2>11. Conclusion and perspectives</h2>
+<p>
+FocusDesk is a working context-aware prototype for a study and work desk. It measures
+its situation, reasons about it with an explicit two-layer rule engine inside a MAPE-K
+loop, and adapts the desk mode, do-not-disturb, lamp and alerts &mdash; while keeping
+the user in charge through overrides and two learned thresholds. The evaluation shows
+a green test suite (45/45), a Random Forest that fully reproduces the rule logic on
+synthetic data, and a rules-vs-model protocol that is reported with its honest limits.
+</p>
+<p>The main perspectives are:</p>
+<ul>
+  <li><b>Real sensors.</b> An ESP32 with noise, light and presence sensors publishing
+  to the same MQTT topics would complete the hardware path.</li>
+  <li><b>Real training data.</b> Logging user overrides over weeks and labelling from
+  actual behaviour would turn the concordance study into a real accuracy study.</li>
+  <li><b>More learned thresholds</b> and a learning rate that adapts to how often the
+  user corrects the system.</li>
+  <li><b>A small user study</b> to measure whether the non-intrusive alerts actually
+  reduce interruptions.</li>
+  <li><b>OS-level notifications</b> and, if the broker leaves localhost, authentication
+  and TLS.</li>
+</ul>
+
+<!-- ============================ REFERENCES ============================ -->
+<h2>References</h2>
+<ol class="refs">
+  <li>Weiser, M. (1991). The Computer for the 21st Century. <i>Scientific American</i>,
+  265(3), 94&ndash;104.</li>
+  <li>Dey, A. K. (2001). Understanding and Using Context. <i>Personal and Ubiquitous
+  Computing</i>, 5(1), 4&ndash;7.</li>
+  <li>Dey, A. K., Abowd, G. D., &amp; Salber, D. (2001). A Conceptual Framework and a
+  Toolkit for Supporting the Rapid Prototyping of Context-Aware Applications.
+  <i>Human-Computer Interaction</i>, 16(2&ndash;4), 97&ndash;166.</li>
+  <li>Baldauf, M., Dustdar, S., &amp; Rosenberg, F. (2007). A Survey on Context-Aware
+  Systems. <i>International Journal of Ad Hoc and Ubiquitous Computing</i>, 2(4),
+  263&ndash;277.</li>
+  <li>Kephart, J. O., &amp; Chess, D. M. (2003). The Vision of Autonomic Computing.
+  <i>IBM Systems Journal</i>, 42(1), 5&ndash;21.</li>
+  <li>Allen, J. F. (1983). Maintaining Knowledge about Temporal Intervals.
+  <i>Communications of the ACM</i>, 26(11), 832&ndash;843.</li>
+  <li>Pedregosa, F. et al. (2011). Scikit-learn: Machine Learning in Python.
+  <i>Journal of Machine Learning Research</i>, 12, 2825&ndash;2830.</li>
+  <li>ISO/IEC 20922:2016. <i>Information technology &mdash; Messaging service &mdash;
+  MQTT</i> (MQTT 3.1.1). International Organization for Standardization.</li>
+  <li>Streamlit Documentation. https://docs.streamlit.io (accessed 2026).</li>
+  <li>Eclipse paho-mqtt Documentation. https://www.eclipse.org/paho/ (accessed 2026).</li>
+</ol>
+
+</body>
+</html>
