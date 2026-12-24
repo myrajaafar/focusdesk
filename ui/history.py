@@ -42,7 +42,7 @@ def _live_history():
 
 
 def page():
-    st.title("📈 History")
+    st.title("History")
 
     _live_history()
 
@@ -51,7 +51,7 @@ def page():
     if alerts:
         st.dataframe(
             pd.DataFrame(alerts)[["ts", "message", "critical"]],
-            hide_index=True, use_container_width=True)
+            hide_index=True, width="stretch")
     else:
         st.caption("No alerts recorded yet.")
 
@@ -60,7 +60,7 @@ def page():
     if ovr:
         st.dataframe(
             pd.DataFrame(ovr)[["ts", "kind", "value"]],
-            hide_index=True, use_container_width=True)
+            hide_index=True, width="stretch")
     else:
         st.caption("No overrides yet.")
 

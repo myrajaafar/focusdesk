@@ -37,7 +37,7 @@ def _sync_widget(app, kind):
 
 def page():
     app = get_app()
-    st.title("🧠 Context & Rules")
+    st.title("Context & Rules")
 
     # ------------------------------------------------ live reasoning
     @st.fragment(run_every=1.0)
@@ -49,16 +49,24 @@ def page():
             st.subheader("Layer 1 - activities")
             if acts:
                 for a in acts:
-                    st.success(f"✓ {a}")
+                    st.markdown(f'<div class="fd-alert fd-alert--calm">{a}</div>',
+                                unsafe_allow_html=True)
             else:
-                st.info("no activity derived (presence sensor silent)")
+                st.markdown(
+                    '<div class="fd-alert fd-alert--warn">'
+                    "no activity derived - presence sensor silent</div>",
+                    unsafe_allow_html=True)
         with r2:
             st.subheader("Layer 2 - situations")
             if sits:
                 for s in sits:
-                    st.warning(f"✓ {s}")
+                    st.markdown(f'<div class="fd-alert fd-alert--warn">{s}</div>',
+                                unsafe_allow_html=True)
             else:
-                st.success("no situation detected")
+                st.markdown(
+                    '<div class="fd-alert fd-alert--calm">'
+                    "no situation detected</div>",
+                    unsafe_allow_html=True)
 
         st.subheader("Current context")
         cols = st.columns(4)
@@ -80,7 +88,7 @@ def page():
                 "threshold": f"{value:g}" if value is not None else "-",
                 "firing": "YES" if name in fired else "no",
             })
-        st.dataframe(rows, hide_index=True, use_container_width=True,
+        st.dataframe(rows, hide_index=True, width="stretch",
                      column_config={"firing": st.column_config.TextColumn("firing")})
 
     live()

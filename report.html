@@ -373,7 +373,7 @@ tests named in the last column.
       planned session &ndash; session cancelled?&rdquo;</td>
       <td>observed + test</td></tr>
   <tr><td>3</td><td>Choose scenario <i>meeting</i> (clock jumps to Wednesday 11:45)</td>
-      <td>Mode Meeting, DND on, noise ~75&nbsp;dB triggers the critical alert
+      <td>Mode Meeting, DND on, noise above 70&nbsp;dB triggers the critical alert
       &ldquo;Noise during meeting &ndash; please keep it quiet&rdquo;</td>
       <td>observed</td></tr>
   <tr><td>4</td><td>Choose scenario <i>focus_overrun</i> (session starts at 52 min)</td>
@@ -401,7 +401,7 @@ tests named in the last column.
 <figure>
   <img src="docs/screenshots/dashboard.jpg" alt="FocusDesk dashboard">
   <figcaption><span class="caption-num">Figure 1.</span> Dashboard during the meeting
-  scenario: noise 73.7&nbsp;dB and rising, activity MeetingActive, situations Noisy and
+  scenario: noise 71.2&nbsp;dB and rising, activity MeetingActive, situations Noisy and
   NoisyDuringMeeting, decision &ldquo;Meeting, DND on&rdquo; with the critical alert.</figcaption>
 </figure>
 
@@ -421,8 +421,8 @@ tests named in the last column.
 <figure>
   <img src="docs/screenshots/history.jpg" alt="History page">
   <figcaption><span class="caption-num">Figure 4.</span> History: context over the last
-  30 minutes (the noise jump is the meeting scenario, the luminosity drop the dark
-  scenario), plus alert, override and learning logs.</figcaption>
+  30 minutes &mdash; the noise jump at 06:30 marks the meeting scenario &mdash; plus
+  alert, override and learning logs.</figcaption>
 </figure>
 
 <figure>

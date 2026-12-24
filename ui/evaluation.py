@@ -17,7 +17,7 @@ def _comparison():
 
 def page():
     app = get_app()
-    st.title("📊 Evaluation")
+    st.title("Evaluation")
 
     bundle = app.model or ml_engine.load()
     if bundle is None:
@@ -33,7 +33,7 @@ def page():
     k1, k2, k3, k4 = st.columns(4)
     k1.metric("Test accuracy", f"{m['accuracy'] * 100:.2f} %")
     k2.metric("Macro F1", f"{m['macro_f1']:.4f}")
-    k3.metric("Samples", f"{m['n_samples']} ({m['n_train']} / {m['n_test']})")
+    k3.metric("Rows (train / test)", f"{m['n_train']} / {m['n_test']}")
     k4.metric("Training time", f"{m['train_seconds']:.3f} s")
 
     st.caption(
@@ -51,7 +51,7 @@ def page():
             index=[f"real {c}" for c in ml_engine.CLASSES],
             columns=[f"pred {c}" for c in ml_engine.CLASSES],
         )
-        st.dataframe(cm, use_container_width=True)
+        st.dataframe(cm, width="stretch")
 
     with right:
         st.subheader("Feature importances")
@@ -65,13 +65,16 @@ def page():
         st.error(str(e))
         return
     t1, t2, t3 = st.columns(3)
-    t1.metric("Agreement", f"{cmp['agreement']} / {cmp['n']} ({cmp['agreement_rate'] * 100:.2f} %)")
+    t1.metric("Agreement", f"{cmp['agreement']} / {cmp['n']}")
     t2.metric("Divergence", f"{cmp['divergence']} scenarios")
-    t3.metric("Timing", f"rules {cmp['rule_time_ms']:.4f} ms vs model {cmp['model_time_ms']:.4f} ms / scenario")
+    t3.metric("Time per scenario (ms)",
+              f"{cmp['rule_time_ms']:.4f} / {cmp['model_time_ms']:.4f}",
+              help="rules / Random Forest")
     st.caption(
         f"Both approaches evaluated on the same {cmp['n']} fresh synthetic "
-        "scenarios. Divergences are the interesting cases: they show where the "
-        "learned model and the explicit rules disagree."
+        f"scenarios - agreement {cmp['agreement_rate'] * 100:.0f} %. Divergences "
+        "are the interesting cases: they show where the learned model and the "
+        "explicit rules disagree."
     )
 
     # -------------------------------------------------- test suite

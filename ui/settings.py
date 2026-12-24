@@ -10,7 +10,7 @@ from core.state import get_app
 
 def page():
     app = get_app()
-    st.title("⚙️ Settings")
+    st.title("Settings")
 
     # --------------------------------------------------- sensor faults
     st.subheader("Sensor faults")
