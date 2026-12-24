@@ -4,4 +4,4 @@ __pycache__/
 venv/
 .pytest_cache/
 data/focusdesk.db
-.streamlit/
+.streamlit/secrets.toml
